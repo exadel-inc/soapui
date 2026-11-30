@@ -207,7 +207,8 @@ public class StringUtils {
             } else if (Character.isLetterOrDigit(ch)) {
                 result.append(ch);
             } else if (ch == whitespaceChar) {
-                result.append(ch);
+                // doubled so that "a_b" and "a b" do not map to the same file name
+                result.append(ch).append(ch);
             }
         }
 
