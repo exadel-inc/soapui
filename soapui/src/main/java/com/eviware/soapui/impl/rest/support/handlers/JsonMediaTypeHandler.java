@@ -57,7 +57,7 @@ public class JsonMediaTypeHandler implements MediaTypeHandler {
             URL url = response.getURL();
             String originalUri = readOriginalUriFrom(response.getRequest());
             String namespaceUri = originalUri != null ? originalUri : makeNamespaceUriFrom(url);
-            serializer.setNamespace("", namespaceUri);
+            serializer.setNamespace("", collapseRepeatedSlashes(namespaceUri));
             content = serializer.write(json);
             content = XmlUtils.prettyPrintXml(content);
 
@@ -108,6 +108,14 @@ public class JsonMediaTypeHandler implements MediaTypeHandler {
         } else {
             return null;
         }
+    }
+
+    // XOM rejects a namespace URI containing "//" after the authority (soapui#853), which made the whole
+    // XML view fall back to <xml/>. Collapsing them only alters URIs that could not be used before.
+    static String collapseRepeatedSlashes(String uri) {
+        int schemeEnd = uri.indexOf("://");
+        int pathStart = schemeEnd < 0 ? 0 : schemeEnd + 3;
+        return uri.substring(0, pathStart) + uri.substring(pathStart).replaceAll("/{2,}", "/");
     }
 
     public static String makeNamespaceUriFrom(URL url) {
