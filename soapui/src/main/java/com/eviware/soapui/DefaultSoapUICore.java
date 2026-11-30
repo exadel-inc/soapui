@@ -451,7 +451,7 @@ public class DefaultSoapUICore implements SoapUICore {
 
             if (password != null && password.length() > 0) {
                 try {
-                    byte[] data = settingsDocument.xmlText().getBytes();
+                    byte[] data = settingsDocument.xmlText().getBytes("UTF-8");
                     String encryptionAlgorithm = "aes256";
                     byte[] encryptedData = OpenSSL.encrypt(encryptionAlgorithm, password.toCharArray(), data);
                     settingsDocument.setSoapuiSettings(null);

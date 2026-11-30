@@ -882,7 +882,7 @@ public class WsdlProject extends AbstractTestPropertyHolderWsdlModelItem<Project
             try {
                 String data = getConfig().xmlText();
                 String encryptionAlgorithm = "aes256";
-                byte[] encrypted = OpenSSL.encrypt(encryptionAlgorithm, passwordForEncryption.toCharArray(), data.getBytes());
+                byte[] encrypted = OpenSSL.encrypt(encryptionAlgorithm, passwordForEncryption.toCharArray(), data.getBytes("UTF-8"));
                 ProjectConfig newProjectConfig = ProjectConfig.Factory.newInstance();
                 ProjectConfig soapuiProject = projectDocument.getSoapuiProject();
                 newProjectConfig.setName(soapuiProject.getName());
