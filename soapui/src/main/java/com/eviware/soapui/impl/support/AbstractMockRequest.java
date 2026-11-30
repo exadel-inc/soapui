@@ -89,7 +89,8 @@ public abstract class AbstractMockRequest implements MockRequest {
             path = "";
         }
 
-        if ("POST".equals(request.getMethod())) {
+        String method = request.getMethod();
+        if ("POST".equals(method) || "PUT".equals(method) || "PATCH".equals(method)) {
             initPostRequest(request, context);
         }
 
