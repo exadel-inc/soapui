@@ -324,25 +324,23 @@ public class HttpClientRequestTransport implements BaseHttpRequestTransport {
 		}
 	}
     
-    private boolean isPostMethod(ExtendedHttpMethod httpMethod, org.apache.http.HttpResponse httpResponse) {
-		int statusCode = httpResponse.getStatusLine().getStatusCode();
-		return (statusCode != HttpServletResponse.SC_SEE_OTHER && 
-				httpMethod != null &&
-				httpMethod.getMethod()
-				.equals(RestRequestInterface.HttpMethod.POST.toString()));
-	}
+    private boolean isSwitchToGet(ExtendedHttpMethod originalMethod, ExtendedHttpMethod httpMethod,
+                                  org.apache.http.HttpResponse httpResponse) {
+        // 303 See Other turns everything but HEAD into GET; once switched, later redirects stay GET
+        boolean seeOther = httpResponse.getStatusLine().getStatusCode() == HttpServletResponse.SC_SEE_OTHER;
+        return (seeOther && !httpMethod.getMethod().equals(RestRequestInterface.HttpMethod.HEAD.toString()))
+                || !originalMethod.getMethod().equals(httpMethod.getMethod());
+    }
 
     private ExtendedHttpMethod followRedirects(HttpClient httpClient, int redirectCount, ExtendedHttpMethod httpMethod,
     										   org.apache.http.HttpResponse httpResponse, HttpContext httpContext, SubmitContext submitContext) throws Exception {
-		ExtendedHttpMethod getMethod;
-		if(isPostMethod(httpMethod, httpResponse))
-			getMethod = new ExtendedPostMethod();
-		else {
+		AbstractHttpRequestInterface<?> httpRequest = (AbstractHttpRequestInterface<?>)submitContext.getProperty(WSDL_REQUEST);
+		ExtendedHttpMethod getMethod = createHttpMethod(httpRequest);
+		if (isSwitchToGet(getMethod, httpMethod, httpResponse)) {
 			getMethod = new ExtendedGetMethod();
 		}
 
 		submitContext.setProperty("httpMethod", getMethod);
-		AbstractHttpRequestInterface<?> httpRequest = (AbstractHttpRequestInterface<?>)submitContext.getProperty(WSDL_REQUEST);
 		filterRequest(submitContext, httpRequest);
 
         getMethod
