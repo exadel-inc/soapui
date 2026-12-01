@@ -50,8 +50,11 @@ import java.awt.event.ActionEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 
 @SuppressWarnings("unchecked")
 public class JsonResponseView extends AbstractXmlEditorView<HttpResponseDocument> implements PropertyChangeListener {
@@ -214,10 +217,10 @@ public class JsonResponseView extends AbstractXmlEditorView<HttpResponseDocument
                 return;
             }
 
-            FileWriter writer = null;
+            Writer writer = null;
 
             try {
-                writer = new FileWriter(file);
+                writer = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8);
                 writer.write(textArea.getText());
                 writer.close();
 
