@@ -18,6 +18,9 @@ package com.eviware.soapui.support;
 
 import org.junit.Test;
 
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.junit.Assert.assertThat;
+
 /**
  * @author joel.jonsson
  */
@@ -30,5 +33,12 @@ public class JsonUtilTest {
     @Test
     public void canParseWithPrecedingWhile1() {
         new JsonUtil().parseTrimmedText(" \n  while(1);  \n\n   {1:2}\n\n \t   ");
+    }
+
+    @Test
+    public void formatKeepsBigDecimalsInPlainNotation() throws Exception {
+        String formatted = JsonUtil.format(JsonUtil.parseTrimmedTextToJsonNode("{\"amount\": 12345678901234567890.123456789, \"small\": 0.00000001}"));
+        assertThat(formatted, containsString("12345678901234567890.123456789"));
+        assertThat(formatted, containsString("0.00000001"));
     }
 }

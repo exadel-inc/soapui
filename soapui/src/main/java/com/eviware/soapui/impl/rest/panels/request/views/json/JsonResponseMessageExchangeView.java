@@ -25,7 +25,7 @@ import com.eviware.soapui.support.components.JXToolBar;
 import com.eviware.soapui.support.editor.views.AbstractXmlEditorView;
 import com.eviware.soapui.support.editor.xml.XmlEditor;
 import com.eviware.soapui.support.xml.SyntaxEditorUtil;
-import net.sf.json.JSON;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rtextarea.RTextScrollPane;
 
@@ -35,6 +35,7 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.io.IOException;
 
 @SuppressWarnings("unchecked")
 public class JsonResponseMessageExchangeView extends AbstractXmlEditorView<HttpResponseDocument> implements
@@ -101,18 +102,14 @@ public class JsonResponseMessageExchangeView extends AbstractXmlEditorView<HttpR
 
             if (JsonUtil.seemsToBeJsonContentType(me.getResponseHeaders().get("Content-Type", ""))) {
                 try {
-                    JSON json = new JsonUtil().parseTrimmedText(me.getResponseContent());
-                    if (json.isEmpty()) {
+                    JsonNode json = JsonUtil.parseTrimmedTextToJsonNode(me.getResponseContent());
+                    if (json == null || json.isContainerNode() && json.size() == 0) {
                         content = "<Empty JSON content>";
                     } else {
-                        content = json.toString(3);
+                        content = JsonUtil.format(json);
                     }
-                } catch (Throwable e) {
-                    if (!"Invalid JSON String".equals(e.getMessage())) {
-                        e.printStackTrace();
-                    } else {
-                        content = me.getResponseContent();
-                    }
+                } catch (IOException e) {
+                    content = me.getResponseContent();
                 }
 
                 contentEditor.setText(content);
