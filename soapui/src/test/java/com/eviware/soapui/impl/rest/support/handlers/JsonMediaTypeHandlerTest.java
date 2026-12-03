@@ -90,6 +90,20 @@ public class JsonMediaTypeHandlerTest {
         assertThat(mediaTypeHandler.createXmlRepresentation(response), containsString("/original/billy"));
     }
 
+    @Test
+    public void collapsesDoubleSlashesInNamespaceUri() throws Exception {
+        HttpResponse response = submitRequestAndReceiveResponse(restRequest, "/original//path");
+
+        String xml = mediaTypeHandler.createXmlRepresentation(response);
+        assertThat(xml, containsString("\"" + ENDPOINT + "/original/path\""));
+        assertThat(xml, containsString("Kalle"));
+    }
+
+    @Test
+    public void collapseRepeatedSlashesKeepsSchemeSeparator() {
+        assertThat(JsonMediaTypeHandler.collapseRepeatedSlashes("http://host//a///b/"), is(equalTo("http://host/a/b/")));
+    }
+
     private HttpResponse submitRequestAndReceiveResponse(RestRequest restRequest, String originalPath) throws Exception {
         restRequest.setPath(originalPath);
 
