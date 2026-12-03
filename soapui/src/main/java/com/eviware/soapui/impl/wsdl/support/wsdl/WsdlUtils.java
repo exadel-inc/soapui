@@ -974,32 +974,16 @@ public class WsdlUtils {
     }
 
     public static boolean isHeaderInputPart(Part part, Message message, BindingOperation bindingOperation) {
-        List<SOAPHeader> headers = WsdlUtils.getExtensiblityElements(bindingOperation.getBindingInput()
-                .getExtensibilityElements(), SOAPHeader.class);
-
-        if (headers == null || headers.isEmpty()) {
-            return false;
-        }
-
-        for (SOAPHeader header : headers) {
-            if (message.getQName().equals(header.getMessage()) && part.getName().equals(header.getPart())) {
-                return true;
-            }
-        }
-
-        return false;
+        return isHeaderPart(part, message, bindingOperation.getBindingInput().getExtensibilityElements());
     }
 
     public static boolean isHeaderOutputPart(Part part, Message message, BindingOperation bindingOperation) {
         BindingOutput bindingOutput = bindingOperation.getBindingOutput();
-        List<SOAPHeader> headers = bindingOutput == null ? null : WsdlUtils.getExtensiblityElements(
-                bindingOutput.getExtensibilityElements(), SOAPHeader.class);
+        return bindingOutput != null && isHeaderPart(part, message, bindingOutput.getExtensibilityElements());
+    }
 
-        if (headers == null || headers.isEmpty()) {
-            return false;
-        }
-
-        for (SOAPHeader header : headers) {
+    private static boolean isHeaderPart(Part part, Message message, List extensibilityElements) {
+        for (SoapHeader header : getSoapHeaders(extensibilityElements)) {
             if (message.getQName().equals(header.getMessage()) && part.getName().equals(header.getPart())) {
                 return true;
             }
