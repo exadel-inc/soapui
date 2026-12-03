@@ -60,4 +60,11 @@ public class StringUtilsTestCase {
         assertThat(StringUtils.createXmlName("1pt"), is("_1pt"));
     }
 
+    @Test
+    public void createFileNameDistinguishesWhitespaceFromReplacementChar() throws Exception {
+        assertEquals("Load_Test", StringUtils.createFileName("Load Test", '_'));
+        assertEquals("Load__Test", StringUtils.createFileName("Load_Test", '_'));
+        assertEquals("Load-Test", StringUtils.createFileName("Load Test"));
+    }
+
 }
