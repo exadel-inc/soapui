@@ -1,5 +1,6 @@
 package com.eviware.soapui.impl.support;
 
+import com.eviware.soapui.impl.rest.mock.RestMockRequest;
 import com.eviware.soapui.impl.wsdl.mock.WsdlMockRequest;
 import com.eviware.soapui.impl.wsdl.mock.WsdlMockRunContext;
 import com.eviware.soapui.support.xml.XmlUtils;
@@ -21,6 +22,7 @@ import java.util.Arrays;
 import java.util.Collections;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 @RunWith(MockitoJUnitRunner.class)
 public class AbstractMockRequestTest {
@@ -63,6 +65,24 @@ public class AbstractMockRequestTest {
 
         XmlObject requestXmlObject = mockRequest.getRequestXmlObject();
         assertEquals(requestXmlObject.toString(), ENCRYPTED_VALUE);
+    }
+
+    @Test
+    public void testConstructor_whenMethodHasBody_thenInitPostRequest() throws Exception {
+        for (String method : Arrays.asList("POST", "PUT", "PATCH")) {
+            when(request.getHeaderNames()).thenReturn(Collections.enumeration(Collections.<String>emptyList()));
+            when(request.getMethod()).thenReturn(method);
+            final boolean[] bodyRead = {false};
+
+            new RestMockRequest(request, response, context) {
+                @Override
+                protected void initPostRequest(HttpServletRequest request, WsdlMockRunContext context) {
+                    bodyRead[0] = true;
+                }
+            };
+
+            assertTrue(method, bodyRead[0]);
+        }
     }
 
     private XmlObject createEncryptedXmlObject() throws XmlException {
