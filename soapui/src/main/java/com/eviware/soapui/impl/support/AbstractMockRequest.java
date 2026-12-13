@@ -56,6 +56,7 @@ public abstract class AbstractMockRequest implements MockRequest {
     private final HttpServletRequest request;
     private MockRequestDataSource mockRequestDataSource;
     private String actualRequestContent;
+    private byte[] rawRequestData;
     private boolean responseMessage;
     private XmlObject requestXmlObject;
 
@@ -172,6 +173,8 @@ public abstract class AbstractMockRequest implements MockRequest {
             }
         }
 
+        rawRequestData = data;
+
         int contentOffset = 0;
 
         String contentType = request.getContentType();
@@ -259,8 +262,13 @@ public abstract class AbstractMockRequest implements MockRequest {
 
     @Override
     public byte[] getRawRequestData() {
-        return mockRequestDataSource == null ? actualRequestContent == null ? requestContent.getBytes()
-                : actualRequestContent.getBytes() : mockRequestDataSource.getData();
+        if (mockRequestDataSource != null) {
+            return mockRequestDataSource.getData();
+        }
+        if (actualRequestContent != null) {
+            return actualRequestContent.getBytes();
+        }
+        return rawRequestData != null ? rawRequestData : requestContent.getBytes();
     }
 
     public HttpServletRequest getRequest() {
