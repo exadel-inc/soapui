@@ -52,6 +52,9 @@ class SwaggerUtils {
 
     static SwaggerImporter createSwaggerImporter(String url, WsdlProject project, String defaultMediaType,
                                                  boolean generateTestCase) throws Exception {
+        if (isOpenApi(url)) {
+            throw new UnsupportedOperationException("OpenAPI 3.x definitions are not supported, only Swagger 2.0: " + url);
+        }
         if (url.endsWith(".yaml") || url.endsWith(".yml")) {
             return new Swagger2Importer(project, defaultMediaType);
         }
@@ -67,7 +70,7 @@ class SwaggerUtils {
                 return new Swagger2Importer(project, defaultMediaType);
             }
         }
-        return null;
+        throw new IllegalArgumentException("Unsupported definition, only Swagger 2.0 is supported: " + url);
     }
 
     static SwaggerImporter createSwaggerImporter(String url, WsdlProject project, String defaultMediaType) throws Exception {
