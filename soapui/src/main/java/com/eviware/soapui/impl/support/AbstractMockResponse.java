@@ -381,7 +381,9 @@ public abstract class AbstractMockResponse<MockResponseConfigType extends BaseMo
             mimeMessageRequestEntity.writeTo(outData);
         }
 
-        if (outData.size() > 0) {
+        int status = getResponseHttpStatus();
+        // RFC 7230 3.3: 204 and 304 responses must not carry a body
+        if (outData.size() > 0 && status != HttpStatus.SC_NO_CONTENT && status != HttpStatus.SC_NOT_MODIFIED) {
             byte[] data = outData.toByteArray();
 
             if (responseCompression.equals(CompressionSupport.ALG_DEFLATE)
