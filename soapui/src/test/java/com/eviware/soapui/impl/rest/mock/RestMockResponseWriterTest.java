@@ -78,6 +78,14 @@ public class RestMockResponseWriterTest {
         verify(servletResponse).setStatus(HttpStatus.SC_CONFLICT);
     }
 
+    @Test
+    public void shouldNotWriteBodyOrContentLengthForNoContentStatus() throws Exception {
+        mockResponse.setResponseHttpStatus(HttpStatus.SC_NO_CONTENT);
+        mockResponse.writeResponse(result, originalResponseContent);
+        verify(servletResponse, never()).addHeader(eq("Content-Length"), anyString());
+        verify(servletResponse, never()).getOutputStream();
+    }
+
     public MockResult createMockResult() throws Exception {
         WsdlMockRunContext runContext = mock(WsdlMockRunContext.class);
         return new RestMockResult(createMockRequest(runContext));
