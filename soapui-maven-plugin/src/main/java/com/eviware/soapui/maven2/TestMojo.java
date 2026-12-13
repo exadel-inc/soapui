@@ -83,6 +83,7 @@ public class TestMojo extends AbstractMojo
 		runner.setPrintReport( printReport );
 		runner.setExportAll( exportAll );
 		runner.setJUnitReport( junitReport );
+		runner.setJUnitReportWithProperties( junitReportWithProperties );
 		runner.setEnableUI( interactive );
 		runner.setIgnoreError( testFailIgnore );
 		runner.setSaveAfterRun( saveAfterRun );
@@ -235,6 +236,14 @@ public class TestMojo extends AbstractMojo
 	 */
 
 	private boolean junitReport;
+
+	/**
+	 * Includes test case properties in the junit style reports
+	 * 
+	 * @parameter property="soapui.junitReportWithProperties"
+	 */
+
+	private boolean junitReportWithProperties;
 
 	/**
 	 * Specifies SoapUI settings file to use
