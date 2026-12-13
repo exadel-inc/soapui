@@ -59,6 +59,7 @@ import java.net.MalformedURLException;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.TimerTask;
 import java.util.jar.JarEntry;
@@ -451,7 +452,7 @@ public class DefaultSoapUICore implements SoapUICore {
 
             if (password != null && password.length() > 0) {
                 try {
-                    byte[] data = settingsDocument.xmlText().getBytes();
+                    byte[] data = settingsDocument.xmlText().getBytes(StandardCharsets.UTF_8);
                     String encryptionAlgorithm = "aes256";
                     byte[] encryptedData = OpenSSL.encrypt(encryptionAlgorithm, password.toCharArray(), data);
                     settingsDocument.setSoapuiSettings(null);

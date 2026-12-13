@@ -110,6 +110,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -882,7 +883,7 @@ public class WsdlProject extends AbstractTestPropertyHolderWsdlModelItem<Project
             try {
                 String data = getConfig().xmlText();
                 String encryptionAlgorithm = "aes256";
-                byte[] encrypted = OpenSSL.encrypt(encryptionAlgorithm, passwordForEncryption.toCharArray(), data.getBytes());
+                byte[] encrypted = OpenSSL.encrypt(encryptionAlgorithm, passwordForEncryption.toCharArray(), data.getBytes(StandardCharsets.UTF_8));
                 ProjectConfig newProjectConfig = ProjectConfig.Factory.newInstance();
                 ProjectConfig soapuiProject = projectDocument.getSoapuiProject();
                 newProjectConfig.setName(soapuiProject.getName());
