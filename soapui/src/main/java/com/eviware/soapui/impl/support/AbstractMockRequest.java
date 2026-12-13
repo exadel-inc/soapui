@@ -42,6 +42,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Enumeration;
 
 public abstract class AbstractMockRequest implements MockRequest {
@@ -89,7 +90,7 @@ public abstract class AbstractMockRequest implements MockRequest {
             path = "";
         }
 
-        if ("POST".equals(request.getMethod())) {
+        if (Arrays.asList("POST", "PUT", "PATCH").contains(request.getMethod())) {
             initPostRequest(request, context);
         }
 
