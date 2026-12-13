@@ -16,6 +16,9 @@ By downloading our software, you agree to our [license](https://www.soapui.org/d
   * [Build](#build)
   * [Run](#run)
   * [Get the latest changes](#get-the-latest-changes)
+* [Use SoapUI as a dependency](#use-soapui-as-a-dependency)
+  * [Maven](#maven)
+  * [Gradle](#gradle)
 * [Contribute](#contribute)
   * [IDE support](#ide-support)
     * [IntelliJ IDEA](#intellij-idea)
@@ -56,6 +59,29 @@ To run SoapUI after it has been built, execute `mvn exec:java` in the root folde
 ### Get the latest changes
 
 To get the latest source code changes, clone the project by running `git pull` in the root directory of the SoapUI project or in the root directory of the submodule you want to update.
+
+## Use SoapUI as a dependency
+
+SoapUI artifacts are published to the SmartBear repository rather than Maven Central. Add it to your build to resolve them.
+
+### Maven
+
+```xml
+<repositories>
+  <repository>
+    <id>smartbear-soapui-repository</id>
+    <url>https://www.soapui.org/repository/maven2</url>
+  </repository>
+</repositories>
+```
+
+### Gradle
+
+```groovy
+repositories {
+  maven { url 'https://www.soapui.org/repository/maven2' }
+}
+```
 
 ## Contribute
 
