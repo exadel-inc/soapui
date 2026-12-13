@@ -18,6 +18,8 @@ package com.eviware.soapui.support;
 
 import org.junit.Test;
 
+import static org.junit.Assert.assertTrue;
+
 /**
  * @author joel.jonsson
  */
@@ -30,5 +32,13 @@ public class JsonUtilTest {
     @Test
     public void canParseWithPrecedingWhile1() {
         new JsonUtil().parseTrimmedText(" \n  while(1);  \n\n   {1:2}\n\n \t   ");
+    }
+
+    @Test
+    public void formatKeepsBigNumbersExact() throws Exception {
+        String formatted = JsonUtil.format(JsonUtil.parseTrimmedTextToJsonNode(
+                "{ \"big_int\": 123456789123456789123456789, \"big_dec\": 1234567891234567891.123456789 }"));
+        assertTrue(formatted, formatted.contains("123456789123456789123456789"));
+        assertTrue(formatted, formatted.contains("1234567891234567891.123456789"));
     }
 }
