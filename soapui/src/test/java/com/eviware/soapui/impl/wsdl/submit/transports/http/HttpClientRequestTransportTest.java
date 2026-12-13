@@ -16,8 +16,10 @@
 
 package com.eviware.soapui.impl.wsdl.submit.transports.http;
 
+import com.eviware.soapui.impl.rest.RestRequestInterface;
 import com.eviware.soapui.impl.settings.XmlBeansSettingsImpl;
 import com.eviware.soapui.impl.support.AbstractHttpRequest;
+import com.eviware.soapui.impl.support.http.HttpRequestInterface;
 import com.eviware.soapui.impl.wsdl.submit.RequestFilter;
 import com.eviware.soapui.impl.wsdl.support.http.HttpClientSupport;
 import com.eviware.soapui.model.iface.Request;
@@ -28,6 +30,7 @@ import com.eviware.soapui.support.types.StringToStringsMap;
 import org.apache.http.Header;
 import org.apache.http.HttpResponse;
 import org.apache.http.StatusLine;
+import org.apache.http.message.BasicHeader;
 import org.apache.http.client.HttpClient;
 import org.apache.http.protocol.HttpContext;
 import org.junit.Before;
@@ -42,6 +45,7 @@ import static org.hamcrest.core.Is.is;
 import static org.junit.Assert.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 /**
  * Unit tests for the HttpClientRequestTransport class.
@@ -51,6 +55,7 @@ public class HttpClientRequestTransportTest {
     private HttpClientRequestTransport httpTransport;
     private ExtendedHttpMethod methodExecuted;
     private HttpContext contextUsed;
+    private int redirectsToReturn;
 
     @Before
     public void setUp() {
@@ -58,6 +63,7 @@ public class HttpClientRequestTransportTest {
         httpTransport.addRequestFilter(new StubbedRequestSetupFilter());
         methodExecuted = null;
         contextUsed = null;
+        redirectsToReturn = 0;
     }
 
     @Test
@@ -89,6 +95,21 @@ public class HttpClientRequestTransportTest {
         assertThat(modifiedHeaders[0].getValue(), is(headerValue));
     }
 
+    @Test
+    public void keepsHeadMethodWhenFollowingRedirect() throws Exception {
+        AbstractHttpRequest request = mock(AbstractHttpRequest.class, withSettings().extraInterfaces(HttpRequestInterface.class));
+        when(request.getRequestHeaders()).thenReturn(new StringToStringsMap());
+        when(request.getSettings()).thenReturn(mock(XmlBeansSettingsImpl.class));
+        when(request.isFollowRedirects()).thenReturn(true);
+        when(((HttpRequestInterface<?>) request).getMethod()).thenReturn(RestRequestInterface.HttpMethod.HEAD);
+        SubmitContext submitContext = new StubbedSubmitContext(request);
+        redirectsToReturn = 1;
+
+        httpTransport.sendRequest(submitContext, request);
+        assertThat(methodExecuted.getMethod(), is("HEAD"));
+        assertThat(methodExecuted.getURI().toString(), is("http://example.com/moved"));
+    }
+
     private AbstractHttpRequest prepareRequestWithHeaders(StringToStringsMap headers) {
         AbstractHttpRequest request = mock(AbstractHttpRequest.class);
         when(request.getRequestHeaders()).thenReturn(headers);
@@ -112,14 +133,20 @@ public class HttpClientRequestTransportTest {
         protected HttpResponse submitRequest(ExtendedHttpMethod httpMethod, HttpContext httpContext) throws IOException {
             methodExecuted = httpMethod;
             contextUsed = httpContext;
-            return makeSuccessfulResponse();
+            if (redirectsToReturn > 0) {
+                redirectsToReturn--;
+                HttpResponse redirect = makeResponse(301);
+                when(redirect.getFirstHeader("Location")).thenReturn(new BasicHeader("Location", "http://example.com/moved"));
+                return redirect;
+            }
+            return makeResponse(200);
         }
 
-        private HttpResponse makeSuccessfulResponse() {
+        private HttpResponse makeResponse(int statusCode) {
             HttpResponse mockResponse = mock(HttpResponse.class);
             StatusLine mockedStatusLine = mock(StatusLine.class);
             when(mockResponse.getStatusLine()).thenReturn(mockedStatusLine);
-            when(mockedStatusLine.getStatusCode()).thenReturn(200);
+            when(mockedStatusLine.getStatusCode()).thenReturn(statusCode);
             return mockResponse;
         }
     }
@@ -129,7 +156,7 @@ public class HttpClientRequestTransportTest {
         public void filterRequest(SubmitContext context, Request request) {
             ExtendedHttpMethod httpMethod = (ExtendedHttpMethod) context.getProperty(BaseHttpRequestTransport.HTTP_METHOD);
             try {
-                httpMethod.setURI(new URI("/index.html"));
+                httpMethod.setURI(new URI("http://example.com/index.html"));
             } catch (URISyntaxException e) {
                 throw new Error(e);
             }
