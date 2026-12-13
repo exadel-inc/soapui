@@ -85,4 +85,12 @@ public class SchemaComplianceAssertionTest {
         assertThat(assertion.configure(), is(true));
         assertThat(stubbedDialogs.getErrorMessages(), is(anEmptyCollection()));
     }
+
+    @Test
+    public void canBeConfiguredWithAPropertyExpansion() throws Exception {
+        stubbedDialogs.mockPromptWithReturnValue("${#Project#wsdlUrl}");
+
+        assertThat(assertion.configure(), is(true));
+        assertThat(stubbedDialogs.getErrorMessages(), is(anEmptyCollection()));
+    }
 }

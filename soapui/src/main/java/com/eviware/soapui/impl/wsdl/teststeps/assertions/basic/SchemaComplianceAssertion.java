@@ -40,6 +40,7 @@ import com.eviware.soapui.model.TestPropertyHolder;
 import com.eviware.soapui.model.iface.MessageExchange;
 import com.eviware.soapui.model.iface.SubmitContext;
 import com.eviware.soapui.model.propertyexpansion.PropertyExpansionContext;
+import com.eviware.soapui.model.propertyexpansion.PropertyExpansionUtils;
 import com.eviware.soapui.model.testsuite.Assertable;
 import com.eviware.soapui.model.testsuite.AssertionError;
 import com.eviware.soapui.model.testsuite.AssertionException;
@@ -237,7 +238,8 @@ public class SchemaComplianceAssertion extends WsdlMessageAssertion implements R
             return false;
         }
 
-        if (!canLoadDefinitionFrom(definitionURL)) {
+        // expanded values may only be available at run time, so they are resolved when the assertion runs
+        if (!PropertyExpansionUtils.containsPropertyExpansion(definitionURL) && !canLoadDefinitionFrom(definitionURL)) {
             UISupport.showErrorMessage("No valid definition found in " + definitionURL + ". Only WSDL and WADL are supported");
             return false;
         }
