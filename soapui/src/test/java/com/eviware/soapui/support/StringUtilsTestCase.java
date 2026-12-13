@@ -60,4 +60,13 @@ public class StringUtilsTestCase {
         assertThat(StringUtils.createXmlName("1pt"), is("_1pt"));
     }
 
+    @Test
+    public void createsDistinctFileNamesForSpaceAndUnderscore() throws Exception {
+        assertEquals("Some_Name_Example", StringUtils.createFileName("Some Name Example", '_'));
+        assertEquals("Some__Name_Example", StringUtils.createFileName("Some_Name Example", '_'));
+        assertEquals("Some_Name__Example", StringUtils.createFileName("Some Name_Example", '_'));
+        assertEquals("Some__Name__Example", StringUtils.createFileName("Some_Name_Example", '_'));
+        assertEquals("a-b--c", StringUtils.createFileName("a b-c", '-'));
+    }
+
 }

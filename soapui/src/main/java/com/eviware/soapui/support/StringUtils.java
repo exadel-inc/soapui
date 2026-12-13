@@ -194,7 +194,8 @@ public class StringUtils {
     }
 
     /**
-     * replaces only white spaces from file name
+     * replaces only white spaces from file name; a literal whitespaceChar is doubled
+     * so that "a b" and "a_b" do not map to the same file name
      */
     public static String createFileName(String str, char whitespaceChar) {
         StringBuilder result = new StringBuilder();
@@ -207,7 +208,7 @@ public class StringUtils {
             } else if (Character.isLetterOrDigit(ch)) {
                 result.append(ch);
             } else if (ch == whitespaceChar) {
-                result.append(ch);
+                result.append(ch).append(ch);
             }
         }
 
