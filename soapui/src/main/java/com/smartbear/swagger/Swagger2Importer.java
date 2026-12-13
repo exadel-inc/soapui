@@ -16,6 +16,7 @@ import com.eviware.soapui.impl.wsdl.support.PathUtils;
 import com.eviware.soapui.support.StringUtils;
 import com.eviware.soapui.support.xml.XmlUtils;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import io.swagger.inflector.examples.ExampleBuilder;
@@ -46,6 +47,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import org.apache.logging.log4j.LogManager;
@@ -467,6 +469,10 @@ public class Swagger2Importer implements SwaggerImporter {
             }
         }
 
+        if (restService.getEndpoints().length == 0) {
+            addOpenApiServerEndpoints(restService, url);
+        }
+
         if (swagger.getBasePath() != null) {
             restService.setBasePath(swagger.getBasePath());
             if (restService.getBasePath().endsWith("/")) {
@@ -475,6 +481,31 @@ public class Swagger2Importer implements SwaggerImporter {
         }
 
         return restService;
+    }
+
+    // The Swagger 2.0 parser drops the OpenAPI 3 "servers" section, so read it from the raw document.
+    private void addOpenApiServerEndpoints(RestService restService, String url) {
+        JsonNode servers;
+        try {
+            servers = SwaggerUtils.readTree(url).path("servers");
+        } catch (Exception e) {
+            logger.warn("Could not read servers from [" + url + "]", e);
+            return;
+        }
+        for (JsonNode server : servers) {
+            String serverUrl = server.path("url").asText();
+            Iterator<Map.Entry<String, JsonNode>> variables = server.path("variables").fields();
+            while (variables.hasNext()) {
+                Map.Entry<String, JsonNode> variable = variables.next();
+                serverUrl = serverUrl.replace("{" + variable.getKey() + "}", variable.getValue().path("default").asText());
+            }
+            if (serverUrl.endsWith("/")) {
+                serverUrl = serverUrl.substring(0, serverUrl.length() - 1);
+            }
+            if (serverUrl.toLowerCase().startsWith("http")) {
+                restService.addEndpoint(serverUrl);
+            }
+        }
     }
 
     public WsdlProject getProject() {

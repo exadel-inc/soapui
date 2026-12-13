@@ -90,41 +90,44 @@ class SwaggerUtils {
     }
 
     static boolean isOpenApi(String location) {
-        String data;
         try {
-            location = location.replaceAll("\\\\", "/");
-            if (location.toLowerCase().startsWith("http")) {
-                UrlWsdlLoader loader = new UrlWsdlLoader(location);
-                data = IOUtils.toString(loader.load());
-            } else {
-                final String fileScheme = "file:";
-                Path path;
-                if (location.toLowerCase().startsWith(fileScheme)) {
-                    path = Paths.get(URI.create(location));
-                } else {
-                    path = Paths.get(location);
-                }
-                if (Files.exists(path)) {
-                    data = FileUtils.readFileToString(path.toFile(), "UTF-8");
-                } else {
-                    data = ClasspathHelper.loadFileFromClasspath(location);
-                }
-            }
-            JsonNode rootNode;
-            if (data.trim().startsWith("{")) {
-                ObjectMapper mapper = Json.mapper();
-                rootNode = mapper.readTree(data);
-            } else {
-                SwaggerDeserializationResult result  = new SwaggerDeserializationResult();
-                rootNode = DeserializationUtils.readYamlTree(data, result);
-                logErrors(result);
-            }
-            JsonNode openapiNode = rootNode.get("openapi");
-            return openapiNode != null;
+            return readTree(location).get("openapi") != null;
         }
         catch (Exception e) {
             return false;
         }
+    }
+
+    static JsonNode readTree(String location) throws Exception {
+        String data;
+        location = location.replaceAll("\\\\", "/");
+        if (location.toLowerCase().startsWith("http")) {
+            UrlWsdlLoader loader = new UrlWsdlLoader(location);
+            data = IOUtils.toString(loader.load());
+        } else {
+            final String fileScheme = "file:";
+            Path path;
+            if (location.toLowerCase().startsWith(fileScheme)) {
+                path = Paths.get(URI.create(location));
+            } else {
+                path = Paths.get(location);
+            }
+            if (Files.exists(path)) {
+                data = FileUtils.readFileToString(path.toFile(), "UTF-8");
+            } else {
+                data = ClasspathHelper.loadFileFromClasspath(location);
+            }
+        }
+        JsonNode rootNode;
+        if (data.trim().startsWith("{")) {
+            ObjectMapper mapper = Json.mapper();
+            rootNode = mapper.readTree(data);
+        } else {
+            SwaggerDeserializationResult result  = new SwaggerDeserializationResult();
+            rootNode = DeserializationUtils.readYamlTree(data, result);
+            logErrors(result);
+        }
+        return rootNode;
     }
 
     static SwaggerImporter importSwaggerFromUrl(final WsdlProject project,
