@@ -9,7 +9,7 @@
             <PatternLayout pattern="%d{ABSOLUTE} %-5p [%c{1}] %m%n"/>
         </Console>
     </Appenders>
-    <Logger>
+    <Loggers>
 
         <logger name="groovy.log" level="ERROR" additivity="false">
             <AppenderRef ref="CONSOLE"/>
@@ -18,6 +18,6 @@
         <root level="ERROR">
             <AppenderRef ref="CONSOLE"/>
         </root>
-    </Logger>
+    </Loggers>
 
 </Configuration>
