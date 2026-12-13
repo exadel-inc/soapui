@@ -57,7 +57,8 @@ public class JsonMediaTypeHandler implements MediaTypeHandler {
             URL url = response.getURL();
             String originalUri = readOriginalUriFrom(response.getRequest());
             String namespaceUri = originalUri != null ? originalUri : makeNamespaceUriFrom(url);
-            serializer.setNamespace("", namespaceUri);
+            // XOM rejects namespace URIs with an empty path segment ("//"), e.g. from an unset template parameter
+            serializer.setNamespace("", namespaceUri.replaceAll("(?<![:/])/{2,}", "/"));
             content = serializer.write(json);
             content = XmlUtils.prettyPrintXml(content);
 

@@ -90,6 +90,15 @@ public class JsonMediaTypeHandlerTest {
         assertThat(mediaTypeHandler.createXmlRepresentation(response), containsString("/original/billy"));
     }
 
+    @Test
+    public void collapsesDoubleSlashInOriginalUri() throws Exception {
+        HttpResponse response = submitRequestAndReceiveResponse(restRequest, "/resource//B");
+
+        String xml = mediaTypeHandler.createXmlRepresentation(response);
+        assertThat(xml, containsString("xmlns=\"http://somehost.com/resource/B\""));
+        assertThat(xml, containsString("Kalle"));
+    }
+
     private HttpResponse submitRequestAndReceiveResponse(RestRequest restRequest, String originalPath) throws Exception {
         restRequest.setPath(originalPath);
 
