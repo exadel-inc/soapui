@@ -107,7 +107,7 @@ After you have created the Eclipse project, navigate to the `com.eviware.soapui.
 ## Documentation
 To generate documentation ([JavaDoc](http://www.oracle.com/technetwork/java/javase/documentation/index-jsp-135444.html)), run `mvn javadoc:javadoc` in the root folder of the submodule you want to create documentation for. The documentation will be located in the `target/site/javadoc` folder after the Maven command is executed successfully. 
 
-You can also get the latest information on SoapUI classes and methods [here](http://www.soapui.org/apidocs).
+You can also get the latest information on SoapUI classes and methods [here](https://www.soapui.org/apidocs/soapui/index.html).
 
 ## Advanced Functionality
 
