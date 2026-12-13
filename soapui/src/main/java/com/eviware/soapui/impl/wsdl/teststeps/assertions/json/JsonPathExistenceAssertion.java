@@ -30,6 +30,7 @@ import com.eviware.soapui.model.testsuite.ResponseAssertion;
 import com.eviware.soapui.support.JsonPathFacade;
 import com.eviware.soapui.support.StringUtils;
 import com.eviware.soapui.support.UISupport;
+import com.jayway.jsonpath.PathNotFoundException;
 import junit.framework.Assert;
 
 import javax.swing.JTextArea;
@@ -78,8 +79,7 @@ public class JsonPathExistenceAssertion extends JsonPathAssertionBase implements
                 contentArea.setText("");
             }
 
-            Object result = new JsonPathFacade(assertableContent).readObjectValue(expandedPath);
-            setExpectedValueFromSelectedNode(contentArea, Boolean.toString(result != null));
+            setExpectedValueFromSelectedNode(contentArea, Boolean.toString(pathExists(assertableContent, expandedPath)));
 
         } catch (Throwable e) {
             UISupport.showErrorMessage("Invalid JsonPath expression.");
@@ -106,14 +106,20 @@ public class JsonPathExistenceAssertion extends JsonPathAssertionBase implements
                 return "Missing content for JsonPath assertion";
             }
             String expandedPath = PropertyExpander.expandProperties(context, path);
-            JsonPathFacade jsonPathFacade = new JsonPathFacade(assertableContent);
-            Object result = jsonPathFacade.readObjectValue(expandedPath);
             String expandedExpectedValue = PropertyExpander.expandProperties(context, getExpectedContent());
-            Assert.assertEquals(expandedExpectedValue, Boolean.toString(result != null));
+            Assert.assertEquals(expandedExpectedValue, Boolean.toString(pathExists(assertableContent, expandedPath)));
         } catch (Throwable exception) {
             throwAssertionException(path, exception);
         }
         return type + " matches content for [" + path + "]";
+    }
+
+    private static boolean pathExists(String json, String path) {
+        try {
+            return new JsonPathFacade(json).readObjectValue(path) != null;
+        } catch (PathNotFoundException e) {
+            return false;
+        }
     }
 
     public static class Factory extends JsonAssertionFactory {
