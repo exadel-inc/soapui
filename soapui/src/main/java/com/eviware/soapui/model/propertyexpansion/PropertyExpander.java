@@ -175,6 +175,7 @@ public class PropertyExpander implements SoapUIFactoryRegistryListener {
 
                 int ix2 = content.indexOf('}', ix + 2);
                 if (ix2 == -1) {
+                    lastIx = ix;
                     break;
                 }
 

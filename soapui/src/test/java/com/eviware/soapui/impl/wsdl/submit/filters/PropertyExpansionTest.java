@@ -50,6 +50,9 @@ public class PropertyExpansionTest {
         assertEquals("", PropertyExpander.expandProperties(context, "${testa}"));
         assertEquals("valuevalue", PropertyExpander.expandProperties(context, "${test}${test}"));
 
+        assertEquals("aaaaaa${bbbbbb", PropertyExpander.expandProperties(context, "aaaaaa${bbbbbb"));
+        assertEquals("value*${*", PropertyExpander.expandProperties(context, "${test}*${*"));
+
         context.setProperty("testa", "");
         assertEquals("", PropertyExpander.expandProperties(context, "${testa}"));
     }
