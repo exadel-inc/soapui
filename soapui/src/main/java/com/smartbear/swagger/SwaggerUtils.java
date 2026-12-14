@@ -10,7 +10,6 @@ import com.eviware.x.dialogs.XProgressDialog;
 import com.eviware.x.dialogs.XProgressMonitor;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import groovy.json.JsonSlurper;
 import io.swagger.models.Swagger;
 import io.swagger.models.auth.AuthorizationValue;
 import io.swagger.parser.SwaggerParser;
@@ -30,7 +29,6 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 class SwaggerUtils {
     private static final Logger logger = LogManager.getLogger(SwaggerUtils.class);
@@ -52,23 +50,16 @@ class SwaggerUtils {
 
     static SwaggerImporter createSwaggerImporter(String url, WsdlProject project, String defaultMediaType,
                                                  boolean generateTestCase) throws Exception {
-        if (isOpenApi(url)) {
+        JsonNode rootNode = readDefinition(url);
+        if (rootNode != null && rootNode.has("openapi")) {
             throw new UnsupportedOperationException("OpenAPI 3.x definitions are not supported, only Swagger 2.0: " + url);
         }
         if (url.endsWith(".yaml") || url.endsWith(".yml")) {
             return new Swagger2Importer(project, defaultMediaType);
         }
-
-        UrlWsdlLoader loader = new UrlWsdlLoader(url);
-        Object json = new JsonSlurper().parse(loader.load());
-
-        if (json instanceof Map){
-            Map mapJson  = (Map)json;
-            Object swagger = mapJson.get("swagger");
-            Object swaggerVersion = mapJson.get("swaggerVersion");
-            if("2.0".equals(swaggerVersion) || "2.0".equals(swagger)) {
-                return new Swagger2Importer(project, defaultMediaType);
-            }
+        if (rootNode != null && ("2.0".equals(rootNode.path("swagger").asText())
+                || "2.0".equals(rootNode.path("swaggerVersion").asText()))) {
+            return new Swagger2Importer(project, defaultMediaType);
         }
         throw new IllegalArgumentException("Unsupported definition, only Swagger 2.0 is supported: " + url);
     }
@@ -92,42 +83,34 @@ class SwaggerUtils {
         return importSwaggerFromUrl(project, finalExpUrl, DEFAULT_MEDIA_TYPE);
     }
 
-    static boolean isOpenApi(String location) {
+    private static JsonNode readDefinition(String location) throws Exception {
         String data;
-        try {
-            location = location.replaceAll("\\\\", "/");
-            if (location.toLowerCase().startsWith("http")) {
-                UrlWsdlLoader loader = new UrlWsdlLoader(location);
-                data = IOUtils.toString(loader.load());
+        location = location.replaceAll("\\\\", "/");
+        if (location.toLowerCase().startsWith("http")) {
+            UrlWsdlLoader loader = new UrlWsdlLoader(location);
+            data = IOUtils.toString(loader.load());
+        } else {
+            final String fileScheme = "file:";
+            Path path;
+            if (location.toLowerCase().startsWith(fileScheme)) {
+                path = Paths.get(URI.create(location));
             } else {
-                final String fileScheme = "file:";
-                Path path;
-                if (location.toLowerCase().startsWith(fileScheme)) {
-                    path = Paths.get(URI.create(location));
-                } else {
-                    path = Paths.get(location);
-                }
-                if (Files.exists(path)) {
-                    data = FileUtils.readFileToString(path.toFile(), "UTF-8");
-                } else {
-                    data = ClasspathHelper.loadFileFromClasspath(location);
-                }
+                path = Paths.get(location);
             }
-            JsonNode rootNode;
-            if (data.trim().startsWith("{")) {
-                ObjectMapper mapper = Json.mapper();
-                rootNode = mapper.readTree(data);
+            if (Files.exists(path)) {
+                data = FileUtils.readFileToString(path.toFile(), "UTF-8");
             } else {
-                SwaggerDeserializationResult result  = new SwaggerDeserializationResult();
-                rootNode = DeserializationUtils.readYamlTree(data, result);
-                logErrors(result);
+                data = ClasspathHelper.loadFileFromClasspath(location);
             }
-            JsonNode openapiNode = rootNode.get("openapi");
-            return openapiNode != null;
         }
-        catch (Exception e) {
-            return false;
+        if (data.trim().startsWith("{")) {
+            ObjectMapper mapper = Json.mapper();
+            return mapper.readTree(data);
         }
+        SwaggerDeserializationResult result = new SwaggerDeserializationResult();
+        JsonNode rootNode = DeserializationUtils.readYamlTree(data, result);
+        logErrors(result);
+        return rootNode;
     }
 
     static SwaggerImporter importSwaggerFromUrl(final WsdlProject project,
