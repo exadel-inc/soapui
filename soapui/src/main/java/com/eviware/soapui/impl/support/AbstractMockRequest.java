@@ -104,7 +104,9 @@ public abstract class AbstractMockRequest implements MockRequest {
             contentType = getMultiPartContentType(contentType);
         } else {
             String requestContent = readRequestContent(request);
+            byte[] originalData = rawRequestData;
             setRequestContent(requestContent);
+            rawRequestData = originalData;
         }
 
         initProtocolSpecificPostContent(context, contentType);
@@ -290,6 +292,7 @@ public abstract class AbstractMockRequest implements MockRequest {
     @Override
     public void setRequestContent(String requestContent) {
         this.requestContent = requestContent;
+        rawRequestData = null;
     }
 
     public void setMockRequestDataSource(MockRequestDataSource mockRequestDataSource) {

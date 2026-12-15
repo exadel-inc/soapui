@@ -2,6 +2,7 @@ package com.eviware.soapui.impl.support;
 
 import com.eviware.soapui.DefaultSoapUICore;
 import com.eviware.soapui.SoapUI;
+import com.eviware.soapui.SoapUICore;
 import com.eviware.soapui.impl.rest.mock.RestMockRequest;
 import com.eviware.soapui.impl.wsdl.mock.WsdlMockRequest;
 import com.eviware.soapui.impl.wsdl.mock.WsdlMockRunContext;
@@ -10,6 +11,7 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.logging.log4j.Logger;
 import org.apache.xmlbeans.XmlException;
 import org.apache.xmlbeans.XmlObject;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -35,6 +37,8 @@ public class AbstractMockRequestTest {
 
     private static final String ENCRYPTED_VALUE = "<element>ENCRYPTED_VALUE</element>";
     private static final String CLEAR_TEXT_VALUE = "<element>CLEAR_TEXT_VALUE</element>";
+    private static final byte[] BINARY_CONTENT =
+            {(byte) 0x5D, 0x00, 0x00, (byte) 0x80, 0x00, (byte) 0xFF, (byte) 0xC3, (byte) 0x28};
 
     @Mock
     private HttpServletRequest request;
@@ -44,11 +48,23 @@ public class AbstractMockRequestTest {
     private WsdlMockRunContext context;
 
     private WsdlMockRequest mockRequest;
+    private SoapUICore originalSoapUICore;
+    private boolean originalIsCommandLine;
+    private Logger originalCoreLog;
 
     @Before
     public void setUp() throws Exception {
+        originalSoapUICore = SoapUI.getSoapUICore();
+        originalIsCommandLine = SoapUI.isCommandLine();
+        originalCoreLog = DefaultSoapUICore.log;
         when(request.getHeaderNames()).thenReturn(Collections.enumeration(Collections.singletonList("testElement")));
         mockRequest = new WsdlMockRequest(request, response, context);
+    }
+
+    @After
+    public void tearDown() {
+        SoapUI.setSoapUICore(originalSoapUICore, originalIsCommandLine);
+        DefaultSoapUICore.log = originalCoreLog;
     }
 
     @Test
@@ -75,11 +91,26 @@ public class AbstractMockRequestTest {
 
     @Test
     public void testGetRawRequestData_whenPostingBinaryContent_thenReturnsOriginalBytes() throws Exception {
-        final byte[] binary = {(byte) 0x5D, 0x00, 0x00, (byte) 0x80, 0x00, (byte) 0xFF, (byte) 0xC3, (byte) 0x28};
+        RestMockRequest restMockRequest = createPostRequest(BINARY_CONTENT);
+
+        assertArrayEquals(BINARY_CONTENT, restMockRequest.getRawRequestData());
+    }
+
+    @Test
+    public void testGetRawRequestData_whenContentChangedAfterPost_thenReturnsUpdatedContent() throws Exception {
+        RestMockRequest restMockRequest = createPostRequest(BINARY_CONTENT);
+
+        restMockRequest.setRequestContent(CLEAR_TEXT_VALUE);
+
+        assertEquals(CLEAR_TEXT_VALUE, restMockRequest.getRequestContent());
+        assertArrayEquals(CLEAR_TEXT_VALUE.getBytes(), restMockRequest.getRawRequestData());
+    }
+
+    private RestMockRequest createPostRequest(byte[] body) throws Exception {
         DefaultSoapUICore.log = mock(Logger.class);
         SoapUI.setSoapUICore(new DefaultSoapUICore(), true);
         SoapUI.getSettings();
-        final ByteArrayInputStream source = new ByteArrayInputStream(binary);
+        final ByteArrayInputStream source = new ByteArrayInputStream(body);
         when(request.getMethod()).thenReturn("POST");
         when(request.getContentType()).thenReturn("application/octet-stream");
         when(request.getInputStream()).thenReturn(new ServletInputStream() {
@@ -88,10 +119,7 @@ public class AbstractMockRequestTest {
                 return source.read();
             }
         });
-
-        RestMockRequest restMockRequest = new RestMockRequest(request, response, context);
-
-        assertArrayEquals(binary, restMockRequest.getRawRequestData());
+        return new RestMockRequest(request, response, context);
     }
 
     private XmlObject createEncryptedXmlObject() throws XmlException {
