@@ -324,30 +324,27 @@ public class HttpClientRequestTransport implements BaseHttpRequestTransport {
 		}
 	}
     
-    private ExtendedHttpMethod createRedirectMethod(ExtendedHttpMethod httpMethod, org.apache.http.HttpResponse httpResponse,
-                                                    AbstractHttpRequestInterface<?> httpRequest) {
-        String method = httpMethod.getMethod();
-        boolean isHead = method.equals(RestRequestInterface.HttpMethod.HEAD.toString());
-        if (httpResponse.getStatusLine().getStatusCode() == HttpServletResponse.SC_SEE_OTHER && !isHead) {
-            return new ExtendedGetMethod();
-        }
-        if (method.equals(RestRequestInterface.HttpMethod.POST.toString())) {
-            return new ExtendedPostMethod();
-        }
-        // after a 303 has turned the request into a GET, later hops must not revert to the configured method
-        if (httpRequest instanceof HttpRequestInterface<?>
-                && method.equals(((HttpRequestInterface<?>) httpRequest).getMethod().toString())) {
-            return createHttpMethod(httpRequest);
-        }
-        return new ExtendedGetMethod();
-    }
+    private boolean isPostMethod(ExtendedHttpMethod httpMethod, org.apache.http.HttpResponse httpResponse) {
+		int statusCode = httpResponse.getStatusLine().getStatusCode();
+		return (statusCode != HttpServletResponse.SC_SEE_OTHER && 
+				httpMethod != null &&
+				httpMethod.getMethod()
+				.equals(RestRequestInterface.HttpMethod.POST.toString()));
+	}
 
     private ExtendedHttpMethod followRedirects(HttpClient httpClient, int redirectCount, ExtendedHttpMethod httpMethod,
     										   org.apache.http.HttpResponse httpResponse, HttpContext httpContext, SubmitContext submitContext) throws Exception {
-		AbstractHttpRequestInterface<?> httpRequest = (AbstractHttpRequestInterface<?>)submitContext.getProperty(WSDL_REQUEST);
-		ExtendedHttpMethod getMethod = createRedirectMethod(httpMethod, httpResponse, httpRequest);
+		ExtendedHttpMethod getMethod;
+		if(isPostMethod(httpMethod, httpResponse))
+			getMethod = new ExtendedPostMethod();
+		else if(httpMethod != null && httpMethod.getMethod().equals(RestRequestInterface.HttpMethod.HEAD.toString()))
+			getMethod = new ExtendedHeadMethod();
+		else {
+			getMethod = new ExtendedGetMethod();
+		}
 
 		submitContext.setProperty("httpMethod", getMethod);
+		AbstractHttpRequestInterface<?> httpRequest = (AbstractHttpRequestInterface<?>)submitContext.getProperty(WSDL_REQUEST);
 		filterRequest(submitContext, httpRequest);
 
         getMethod
