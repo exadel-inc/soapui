@@ -318,7 +318,7 @@ public class Swagger2Importer implements SwaggerImporter {
         }
     }
 
-    private RestParamsPropertyHolder.ParameterStyle getParameterStyle(Parameter parameter) {
+    RestParamsPropertyHolder.ParameterStyle getParameterStyle(Parameter parameter) {
         String parameterLocation = parameter.getIn() == null ? "query" : parameter.getIn();
         if (parameterLocation.equals("body")) {
             return null;
