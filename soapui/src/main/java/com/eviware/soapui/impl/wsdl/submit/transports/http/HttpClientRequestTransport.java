@@ -360,7 +360,7 @@ public class HttpClientRequestTransport implements BaseHttpRequestTransport {
 
         // Thijs Brentjens: if the location contains a different Host, due to the redirect, then use that instead of the already existing Host-header. So just set the Host header to the new host of the URI
         
-        getMethod.setHeader("Host", uri.getPort() == -1 ? uri.getHost() : uri.getHost() + ":" + uri.getPort());
+        getMethod.setHeader("Host", uri.getAuthority());
 
         org.apache.http.HttpResponse response = submitRequest(getMethod, httpContext);
 
