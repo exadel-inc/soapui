@@ -70,9 +70,9 @@ public class AbstractMockRequestTest {
     }
 
     @Test
-    public void testConstructor_whenMethodIsPutOrPatch_thenReadRequestBody() throws Exception {
+    public void testConstructor_whenMethodSupportsContent_thenReadRequestBody() throws Exception {
         SoapUI.getSettings();
-        for (String method : Arrays.asList("PUT", "PATCH")) {
+        for (String method : Arrays.asList("POST", "PUT", "PATCH")) {
             final ByteArrayInputStream body = new ByteArrayInputStream("{\"a\":1}".getBytes("UTF-8"));
             when(request.getHeaderNames()).thenReturn(Collections.enumeration(Collections.emptyList()));
             when(request.getMethod()).thenReturn(method);

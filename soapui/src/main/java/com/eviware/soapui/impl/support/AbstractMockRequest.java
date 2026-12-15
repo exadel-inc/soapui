@@ -91,12 +91,12 @@ public abstract class AbstractMockRequest implements MockRequest {
         }
 
         if (Arrays.asList("POST", "PUT", "PATCH").contains(request.getMethod())) {
-            initPostRequest(request, context);
+            initRequestContent(request, context);
         }
 
     }
 
-    protected void initPostRequest(HttpServletRequest request, WsdlMockRunContext context) throws Exception {
+    protected void initRequestContent(HttpServletRequest request, WsdlMockRunContext context) throws Exception {
         String contentType = request.getContentType();
 
         if (isMultiPart(contentType)) {
@@ -107,10 +107,10 @@ public abstract class AbstractMockRequest implements MockRequest {
             setRequestContent(requestContent);
         }
 
-        initProtocolSpecificPostContent(context, contentType);
+        initProtocolSpecificContent(context, contentType);
     }
 
-    protected void initProtocolSpecificPostContent(WsdlMockRunContext context, String contentType) throws IOException {
+    protected void initProtocolSpecificContent(WsdlMockRunContext context, String contentType) throws IOException {
         //Implemented by sub classes
     }
 

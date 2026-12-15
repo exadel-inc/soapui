@@ -94,7 +94,7 @@ public class WsdlMockRequest extends AbstractMockRequest {
         this.soapAction = soapAction;
     }
 
-    protected void initProtocolSpecificPostContent(WsdlMockRunContext context, String contentType) throws IOException {
+    protected void initProtocolSpecificContent(WsdlMockRunContext context, String contentType) throws IOException {
         if (!isMultiPart(contentType)) {
             addWSSResult(context, getRequestContent());
         }
