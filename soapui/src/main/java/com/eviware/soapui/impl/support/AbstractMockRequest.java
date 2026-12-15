@@ -56,6 +56,7 @@ public abstract class AbstractMockRequest implements MockRequest {
     private final HttpServletRequest request;
     private MockRequestDataSource mockRequestDataSource;
     private String actualRequestContent;
+    private byte[] rawRequestData;
     private boolean responseMessage;
     private XmlObject requestXmlObject;
 
@@ -103,7 +104,9 @@ public abstract class AbstractMockRequest implements MockRequest {
             contentType = getMultiPartContentType(contentType);
         } else {
             String requestContent = readRequestContent(request);
+            byte[] originalData = rawRequestData;
             setRequestContent(requestContent);
+            rawRequestData = originalData;
         }
 
         initProtocolSpecificPostContent(context, contentType);
@@ -171,6 +174,8 @@ public abstract class AbstractMockRequest implements MockRequest {
                 throw ioe;
             }
         }
+
+        rawRequestData = data;
 
         int contentOffset = 0;
 
@@ -259,8 +264,13 @@ public abstract class AbstractMockRequest implements MockRequest {
 
     @Override
     public byte[] getRawRequestData() {
-        return mockRequestDataSource == null ? actualRequestContent == null ? requestContent.getBytes()
-                : actualRequestContent.getBytes() : mockRequestDataSource.getData();
+        if (mockRequestDataSource != null) {
+            return mockRequestDataSource.getData();
+        }
+        if (actualRequestContent != null) {
+            return actualRequestContent.getBytes();
+        }
+        return rawRequestData != null ? rawRequestData : requestContent.getBytes();
     }
 
     public HttpServletRequest getRequest() {
@@ -282,6 +292,7 @@ public abstract class AbstractMockRequest implements MockRequest {
     @Override
     public void setRequestContent(String requestContent) {
         this.requestContent = requestContent;
+        rawRequestData = null;
     }
 
     public void setMockRequestDataSource(MockRequestDataSource mockRequestDataSource) {
