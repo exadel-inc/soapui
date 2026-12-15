@@ -50,6 +50,7 @@ public class HttpClientRequestTransportTest {
 
     private HttpClientRequestTransport httpTransport;
     private ExtendedHttpMethod methodExecuted;
+    private String redirectLocation;
     private HttpContext contextUsed;
 
     @Before
@@ -58,6 +59,7 @@ public class HttpClientRequestTransportTest {
         httpTransport.addRequestFilter(new StubbedRequestSetupFilter());
         methodExecuted = null;
         contextUsed = null;
+        redirectLocation = null;
     }
 
     @Test
@@ -89,6 +91,26 @@ public class HttpClientRequestTransportTest {
         assertThat(modifiedHeaders[0].getValue(), is(headerValue));
     }
 
+    @Test
+    public void keepsPortInHostHeaderWhenFollowingRedirect() throws Exception {
+        AbstractHttpRequest request = prepareRequestWithHeaders(new StringToStringsMap());
+        when(request.isFollowRedirects()).thenReturn(true);
+        redirectLocation = "http://redirected.example.com:8080/target";
+
+        httpTransport.sendRequest(new StubbedSubmitContext(request), request);
+        assertThat(methodExecuted.getFirstHeader("Host").getValue(), is("redirected.example.com:8080"));
+    }
+
+    @Test
+    public void omitsUnspecifiedPortInHostHeaderWhenFollowingRedirect() throws Exception {
+        AbstractHttpRequest request = prepareRequestWithHeaders(new StringToStringsMap());
+        when(request.isFollowRedirects()).thenReturn(true);
+        redirectLocation = "http://redirected.example.com/target";
+
+        httpTransport.sendRequest(new StubbedSubmitContext(request), request);
+        assertThat(methodExecuted.getFirstHeader("Host").getValue(), is("redirected.example.com"));
+    }
+
     private AbstractHttpRequest prepareRequestWithHeaders(StringToStringsMap headers) {
         AbstractHttpRequest request = mock(AbstractHttpRequest.class);
         when(request.getRequestHeaders()).thenReturn(headers);
@@ -112,14 +134,22 @@ public class HttpClientRequestTransportTest {
         protected HttpResponse submitRequest(ExtendedHttpMethod httpMethod, HttpContext httpContext) throws IOException {
             methodExecuted = httpMethod;
             contextUsed = httpContext;
-            return makeSuccessfulResponse();
+            if (redirectLocation != null) {
+                HttpResponse redirect = makeResponse(302);
+                Header location = mock(Header.class);
+                when(location.getValue()).thenReturn(redirectLocation);
+                when(redirect.getFirstHeader("Location")).thenReturn(location);
+                redirectLocation = null;
+                return redirect;
+            }
+            return makeResponse(200);
         }
 
-        private HttpResponse makeSuccessfulResponse() {
+        private HttpResponse makeResponse(int statusCode) {
             HttpResponse mockResponse = mock(HttpResponse.class);
             StatusLine mockedStatusLine = mock(StatusLine.class);
             when(mockResponse.getStatusLine()).thenReturn(mockedStatusLine);
-            when(mockedStatusLine.getStatusCode()).thenReturn(200);
+            when(mockedStatusLine.getStatusCode()).thenReturn(statusCode);
             return mockResponse;
         }
     }
@@ -129,7 +159,7 @@ public class HttpClientRequestTransportTest {
         public void filterRequest(SubmitContext context, Request request) {
             ExtendedHttpMethod httpMethod = (ExtendedHttpMethod) context.getProperty(BaseHttpRequestTransport.HTTP_METHOD);
             try {
-                httpMethod.setURI(new URI("/index.html"));
+                httpMethod.setURI(new URI("http://localhost/index.html"));
             } catch (URISyntaxException e) {
                 throw new Error(e);
             }
