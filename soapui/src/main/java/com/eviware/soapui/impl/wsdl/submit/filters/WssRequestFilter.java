@@ -16,6 +16,7 @@
 
 package com.eviware.soapui.impl.wsdl.submit.filters;
 
+import com.eviware.soapui.config.CredentialsConfig;
 import com.eviware.soapui.config.EndpointConfig;
 import com.eviware.soapui.impl.wsdl.WsdlRequest;
 import com.eviware.soapui.impl.wsdl.endpoint.DefaultEndpointStrategy;
@@ -38,7 +39,12 @@ public class WssRequestFilter extends AbstractWssRequestFilter implements Reques
             return;
         }
 
-        OutgoingWss outgoingWss = wssContainer.getOutgoingWssByName(wsdlRequest.getOutgoingWss());
+        OutgoingWss outgoingWss = null;
+        // The request-level Outgoing WSS is chosen in the Basic authorization form; it must not
+        // be applied once the user switches the request back to No Authorization.
+        if (!CredentialsConfig.AuthType.NO_AUTHORIZATION.toString().equals(wsdlRequest.getAuthType())) {
+            outgoingWss = wssContainer.getOutgoingWssByName(wsdlRequest.getOutgoingWss());
+        }
 
         DefaultEndpointStrategy des = (DefaultEndpointStrategy) wsdlRequest.getOperation().getInterface().getProject()
                 .getEndpointStrategy();
