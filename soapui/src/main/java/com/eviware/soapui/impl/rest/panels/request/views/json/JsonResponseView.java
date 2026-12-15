@@ -52,6 +52,7 @@ import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 @SuppressWarnings("unchecked")
 public class JsonResponseView extends AbstractXmlEditorView<HttpResponseDocument> implements PropertyChangeListener {
@@ -192,12 +193,12 @@ public class JsonResponseView extends AbstractXmlEditorView<HttpResponseDocument
         }
     }
 
-    private final class SaveJsonTextAreaAction extends AbstractAction {
+    static final class SaveJsonTextAreaAction extends AbstractAction {
         private final RSyntaxTextArea textArea;
         private String dialogTitle;
         private final Logger log = LogManager.getLogger(SaveJsonTextAreaAction.class);
 
-        public SaveJsonTextAreaAction(RSyntaxTextArea editArea, String dialogTitle) {
+        SaveJsonTextAreaAction(RSyntaxTextArea editArea, String dialogTitle) {
             super("Save as...");
             this.textArea = editArea;
             this.dialogTitle = dialogTitle;
@@ -217,7 +218,7 @@ public class JsonResponseView extends AbstractXmlEditorView<HttpResponseDocument
             FileWriter writer = null;
 
             try {
-                writer = new FileWriter(file);
+                writer = new FileWriter(file, StandardCharsets.UTF_8);
                 writer.write(textArea.getText());
                 writer.close();
 
