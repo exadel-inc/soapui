@@ -42,9 +42,13 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Enumeration;
+import java.util.List;
 
 public abstract class AbstractMockRequest implements MockRequest {
+    private static final List<String> METHODS_WITH_BODY = Arrays.asList("POST", "PUT", "PATCH");
+
     private StringToStringsMap requestHeaders;
     private String requestContent;
     private MultipartMessageSupport multipartMessageSupport;
@@ -89,13 +93,13 @@ public abstract class AbstractMockRequest implements MockRequest {
             path = "";
         }
 
-        if ("POST".equals(request.getMethod())) {
-            initPostRequest(request, context);
+        if (METHODS_WITH_BODY.contains(request.getMethod())) {
+            initRequestContent(request, context);
         }
 
     }
 
-    protected void initPostRequest(HttpServletRequest request, WsdlMockRunContext context) throws Exception {
+    protected void initRequestContent(HttpServletRequest request, WsdlMockRunContext context) throws Exception {
         String contentType = request.getContentType();
 
         if (isMultiPart(contentType)) {
@@ -106,10 +110,10 @@ public abstract class AbstractMockRequest implements MockRequest {
             setRequestContent(requestContent);
         }
 
-        initProtocolSpecificPostContent(context, contentType);
+        initProtocolSpecificContent(context, contentType);
     }
 
-    protected void initProtocolSpecificPostContent(WsdlMockRunContext context, String contentType) throws IOException {
+    protected void initProtocolSpecificContent(WsdlMockRunContext context, String contentType) throws IOException {
         //Implemented by sub classes
     }
 

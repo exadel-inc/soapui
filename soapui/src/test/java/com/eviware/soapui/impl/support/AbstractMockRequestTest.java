@@ -1,5 +1,7 @@
 package com.eviware.soapui.impl.support;
 
+import com.eviware.soapui.SoapUI;
+import com.eviware.soapui.impl.rest.mock.RestMockRequest;
 import com.eviware.soapui.impl.wsdl.mock.WsdlMockRequest;
 import com.eviware.soapui.impl.wsdl.mock.WsdlMockRunContext;
 import com.eviware.soapui.support.xml.XmlUtils;
@@ -14,9 +16,11 @@ import org.mockito.runners.MockitoJUnitRunner;
 
 import static org.mockito.Mockito.when;
 
+import javax.servlet.ServletInputStream;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import java.io.ByteArrayInputStream;
 import java.util.Arrays;
 import java.util.Collections;
 
@@ -63,6 +67,25 @@ public class AbstractMockRequestTest {
 
         XmlObject requestXmlObject = mockRequest.getRequestXmlObject();
         assertEquals(requestXmlObject.toString(), ENCRYPTED_VALUE);
+    }
+
+    @Test
+    public void testConstructor_whenMethodSupportsContent_thenReadRequestBody() throws Exception {
+        SoapUI.getSettings();
+        for (String method : Arrays.asList("POST", "PUT", "PATCH")) {
+            final ByteArrayInputStream body = new ByteArrayInputStream("{\"a\":1}".getBytes("UTF-8"));
+            when(request.getHeaderNames()).thenReturn(Collections.enumeration(Collections.emptyList()));
+            when(request.getMethod()).thenReturn(method);
+            when(request.getContentType()).thenReturn("application/json");
+            when(request.getInputStream()).thenReturn(new ServletInputStream() {
+                @Override
+                public int read() {
+                    return body.read();
+                }
+            });
+
+            assertEquals("{\"a\":1}", new RestMockRequest(request, response, context).getRequestContent());
+        }
     }
 
     private XmlObject createEncryptedXmlObject() throws XmlException {
