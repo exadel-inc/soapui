@@ -337,6 +337,8 @@ public class HttpClientRequestTransport implements BaseHttpRequestTransport {
 		ExtendedHttpMethod getMethod;
 		if(isPostMethod(httpMethod, httpResponse))
 			getMethod = new ExtendedPostMethod();
+		else if(httpMethod != null && httpMethod.getMethod().equals(RestRequestInterface.HttpMethod.HEAD.toString()))
+			getMethod = new ExtendedHeadMethod();
 		else {
 			getMethod = new ExtendedGetMethod();
 		}
