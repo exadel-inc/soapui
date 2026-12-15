@@ -31,6 +31,7 @@ import org.junit.Test;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import static org.hamcrest.CoreMatchers.not;
@@ -44,6 +45,9 @@ import static org.mockito.Mockito.when;
 
 public class WsdlProjectLoadAndSaveTest extends StubbedDialogsTestBase {
     private static final String PROJECT_NAME = "Project";
+    private static final String PROJECT_PASSWORD = "secret";
+    private static final String ASCII_TEXT = "Plain ASCII description 123";
+    private static final String NON_ASCII_TEXT = "Caf\u00e9 \u00e7\u00e0 \u00fc\u00df \u20ac \u4e2d\u6587";
     private static final File TEMPORARY_FOLDER = Files.createTempDir();
     private static final String SAMPLE_PROJECT_RELATIVE_PATH = "/sample-soapui-project.xml";
     private static final String SAMPLE_PROJECT_ABSOLUTE_PATH
@@ -127,6 +131,26 @@ public class WsdlProjectLoadAndSaveTest extends StubbedDialogsTestBase {
         assertThat(status, is(SaveStatus.CANCELLED));
     }
 
+    @Test
+    public void encryptedProjectPreservesAsciiTextAfterSaveAndLoad() throws Exception {
+        assertThat(saveEncryptedAndReloadDescription(ASCII_TEXT), is(ASCII_TEXT));
+    }
+
+    @Test
+    public void encryptedProjectPreservesNonAsciiTextAfterSaveAndLoad() throws Exception {
+        assertThat(saveEncryptedAndReloadDescription(NON_ASCII_TEXT), is(NON_ASCII_TEXT));
+    }
+
+    private String saveEncryptedAndReloadDescription(String description) throws Exception {
+        WsdlProject project = createTemporaryProject();
+        project.setDescription(description);
+        project.setShadowPassword(PROJECT_PASSWORD);
+        File projectFile = createTemporaryProjectFile();
+        assertThat(project.saveIn(projectFile), is(SaveStatus.SUCCESS));
+        assertThat(FileUtils.readFileToString(projectFile, StandardCharsets.UTF_8).contains(description), is(false));
+
+        return new WsdlProject(projectFile.getAbsolutePath(), PROJECT_PASSWORD).getDescription();
+    }
 
     private void answerYesWhenTheOverwriteDialogIsShown() {
         stubbedDialogs.mockConfirmWithReturnValue(true);
