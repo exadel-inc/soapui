@@ -42,7 +42,7 @@ class SwaggerUtils {
      * Selects the appropriate SwaggerImporter for the specified URL. For .yaml urls the Swagger2Importer
      * is returned. For .xml urls the Swagger1Importer is returned. For other urls the Swagger2Importer will be
      * returned if the file is json and contains a root attribute named "swagger" or "swaggerVersion" with the
-     * value of 2.0.
+     * value of 2.0, or a root attribute named "openapi" with a 3.x value.
      *
      * @param url
      * @param project
@@ -63,7 +63,9 @@ class SwaggerUtils {
             Map mapJson  = (Map)json;
             Object swagger = mapJson.get("swagger");
             Object swaggerVersion = mapJson.get("swaggerVersion");
-            if("2.0".equals(swaggerVersion) || "2.0".equals(swagger)) {
+            Object openapi = mapJson.get("openapi");
+            if ("2.0".equals(swaggerVersion) || "2.0".equals(swagger)
+                    || (openapi instanceof String && isOAS3Definition((String) openapi))) {
                 return new Swagger2Importer(project, defaultMediaType);
             }
         }
@@ -90,41 +92,44 @@ class SwaggerUtils {
     }
 
     static boolean isOpenApi(String location) {
-        String data;
         try {
-            location = location.replaceAll("\\\\", "/");
-            if (location.toLowerCase().startsWith("http")) {
-                UrlWsdlLoader loader = new UrlWsdlLoader(location);
-                data = IOUtils.toString(loader.load());
-            } else {
-                final String fileScheme = "file:";
-                Path path;
-                if (location.toLowerCase().startsWith(fileScheme)) {
-                    path = Paths.get(URI.create(location));
-                } else {
-                    path = Paths.get(location);
-                }
-                if (Files.exists(path)) {
-                    data = FileUtils.readFileToString(path.toFile(), "UTF-8");
-                } else {
-                    data = ClasspathHelper.loadFileFromClasspath(location);
-                }
-            }
-            JsonNode rootNode;
-            if (data.trim().startsWith("{")) {
-                ObjectMapper mapper = Json.mapper();
-                rootNode = mapper.readTree(data);
-            } else {
-                SwaggerDeserializationResult result  = new SwaggerDeserializationResult();
-                rootNode = DeserializationUtils.readYamlTree(data, result);
-                logErrors(result);
-            }
-            JsonNode openapiNode = rootNode.get("openapi");
-            return openapiNode != null;
+            return readTree(location).get("openapi") != null;
         }
         catch (Exception e) {
             return false;
         }
+    }
+
+    static JsonNode readTree(String location) throws Exception {
+        String data;
+        location = location.replaceAll("\\\\", "/");
+        if (location.toLowerCase().startsWith("http")) {
+            UrlWsdlLoader loader = new UrlWsdlLoader(location);
+            data = IOUtils.toString(loader.load());
+        } else {
+            final String fileScheme = "file:";
+            Path path;
+            if (location.toLowerCase().startsWith(fileScheme)) {
+                path = Paths.get(URI.create(location));
+            } else {
+                path = Paths.get(location);
+            }
+            if (Files.exists(path)) {
+                data = FileUtils.readFileToString(path.toFile(), "UTF-8");
+            } else {
+                data = ClasspathHelper.loadFileFromClasspath(location);
+            }
+        }
+        JsonNode rootNode;
+        if (data.trim().startsWith("{")) {
+            ObjectMapper mapper = Json.mapper();
+            rootNode = mapper.readTree(data);
+        } else {
+            SwaggerDeserializationResult result  = new SwaggerDeserializationResult();
+            rootNode = DeserializationUtils.readYamlTree(data, result);
+            logErrors(result);
+        }
+        return rootNode;
     }
 
     static SwaggerImporter importSwaggerFromUrl(final WsdlProject project,
