@@ -42,7 +42,7 @@ class SwaggerUtils {
      * Selects the appropriate SwaggerImporter for the specified URL. For .yaml urls the Swagger2Importer
      * is returned. For .xml urls the Swagger1Importer is returned. For other urls the Swagger2Importer will be
      * returned if the file is json and contains a root attribute named "swagger" or "swaggerVersion" with the
-     * value of 2.0.
+     * value of 2.0, or a root attribute named "openapi" with a 3.x value.
      *
      * @param url
      * @param project
@@ -63,7 +63,9 @@ class SwaggerUtils {
             Map mapJson  = (Map)json;
             Object swagger = mapJson.get("swagger");
             Object swaggerVersion = mapJson.get("swaggerVersion");
-            if("2.0".equals(swaggerVersion) || "2.0".equals(swagger)) {
+            Object openapi = mapJson.get("openapi");
+            if ("2.0".equals(swaggerVersion) || "2.0".equals(swagger)
+                    || (openapi instanceof String && isOAS3Definition((String) openapi))) {
                 return new Swagger2Importer(project, defaultMediaType);
             }
         }

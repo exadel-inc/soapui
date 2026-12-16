@@ -43,6 +43,7 @@ import io.swagger.util.Json;
 import io.swagger.util.Yaml;
 import java.io.File;
 import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -498,6 +499,15 @@ public class Swagger2Importer implements SwaggerImporter {
             while (variables.hasNext()) {
                 Map.Entry<String, JsonNode> variable = variables.next();
                 serverUrl = serverUrl.replace("{" + variable.getKey() + "}", variable.getValue().path("default").asText());
+            }
+            if (url.toLowerCase().startsWith("http")) {
+                // OpenAPI resolves relative server URLs against the location of the definition
+                try {
+                    serverUrl = URI.create(url).resolve(serverUrl).toString();
+                } catch (IllegalArgumentException e) {
+                    logger.warn("Could not resolve server [" + serverUrl + "] against [" + url + "]", e);
+                    continue;
+                }
             }
             if (serverUrl.endsWith("/")) {
                 serverUrl = serverUrl.substring(0, serverUrl.length() - 1);
