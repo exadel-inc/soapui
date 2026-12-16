@@ -164,16 +164,29 @@ public class JsonUtil {
         return getJson(trimmedText);
     }
 
-    public static String removeVulnerabilityTokens(String inputJsonString) {
-        if (inputJsonString == null) {
-            return null;
+    public static String formatResponseContent(String text) throws IOException {
+        JsonNode json = getJson(removeVulnerabilityPrefixes(text));
+        if (json == null || json.isContainerNode() && json.isEmpty()) {
+            return "<Empty JSON content>";
         }
+        return format(json);
+    }
+
+    private static String removeVulnerabilityPrefixes(String inputJsonString) {
         String outputString = inputJsonString.trim();
         for (String vulnerabilityToken : VULNERABILITY_TOKENS) {
             if (outputString.startsWith(vulnerabilityToken)) {
                 outputString = outputString.substring(vulnerabilityToken.length()).trim();
             }
         }
+        return outputString;
+    }
+
+    public static String removeVulnerabilityTokens(String inputJsonString) {
+        if (inputJsonString == null) {
+            return null;
+        }
+        String outputString = removeVulnerabilityPrefixes(inputJsonString);
 
         if (REMOVE_D_ELEMENT && outputString.startsWith(D_PREFIXED) && outputString.endsWith("}")) {
             outputString = outputString.substring(D_PREFIXED.length(), outputString.length() - 1).trim();

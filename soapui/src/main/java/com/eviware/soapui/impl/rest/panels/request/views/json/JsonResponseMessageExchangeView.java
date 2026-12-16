@@ -25,7 +25,6 @@ import com.eviware.soapui.support.components.JXToolBar;
 import com.eviware.soapui.support.editor.views.AbstractXmlEditorView;
 import com.eviware.soapui.support.editor.xml.XmlEditor;
 import com.eviware.soapui.support.xml.SyntaxEditorUtil;
-import com.fasterxml.jackson.databind.JsonNode;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rtextarea.RTextScrollPane;
 
@@ -102,12 +101,7 @@ public class JsonResponseMessageExchangeView extends AbstractXmlEditorView<HttpR
 
             if (JsonUtil.seemsToBeJsonContentType(me.getResponseHeaders().get("Content-Type", ""))) {
                 try {
-                    JsonNode json = JsonUtil.parseTrimmedTextToJsonNode(me.getResponseContent());
-                    if (json == null || json.isEmpty()) {
-                        content = "<Empty JSON content>";
-                    } else {
-                        content = JsonUtil.format(json);
-                    }
+                    content = JsonUtil.formatResponseContent(me.getResponseContent());
                 } catch (IOException e) {
                     content = me.getResponseContent();
                 }

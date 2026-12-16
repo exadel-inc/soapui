@@ -31,7 +31,6 @@ import com.eviware.soapui.support.editor.views.AbstractXmlEditorView;
 import com.eviware.soapui.support.xml.SyntaxEditorUtil;
 import com.eviware.soapui.support.xml.actions.EnableLineNumbersAction;
 import com.eviware.soapui.support.xml.actions.GoToLineAction;
-import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
@@ -142,12 +141,7 @@ public class JsonResponseView extends AbstractXmlEditorView<HttpResponseDocument
 
             if (JsonUtil.seemsToBeJsonContentType(httpResponse.getContentType())) {
                 try {
-                    JsonNode json = JsonUtil.parseTrimmedTextToJsonNode(httpResponse.getContentAsString());
-                    if (json == null || json.isEmpty()) {
-                        content = "<Empty JSON content>";
-                    } else {
-                        content = JsonUtil.format(json);
-                    }
+                    content = JsonUtil.formatResponseContent(httpResponse.getContentAsString());
                 } catch (IOException e) {
                     content = httpResponse.getContentAsString();
                 }
